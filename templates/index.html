@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionPrompt AI | Image to Prompt</title>
+    
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #09090b;
+            --card-bg: rgba(24, 24, 27, 0.6);
+            --border: rgba(255, 255, 255, 0.08);
+            --primary: #6366f1;
+            --accent: #d946ef;
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(217, 70, 239, 0.15) 0%, transparent 25%);
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            width: 100%;
+            max-width: 580px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+            position: relative;
+            z-index: 10;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(45deg, var(--primary), var(--accent), transparent);
+            z-index: -1;
+            border-radius: calc(var(--radius) + 2px);
+            opacity: 0.15;
+            filter: blur(10px);
+        }
+
+        .header { text-align: center; margin-bottom: 2rem; }
+        h1 { font-size: 2.2rem; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: -0.02em; background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color: var(--text-muted); font-size: 0.95rem; font-weight: 300; }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.01);
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-zone:hover, .upload-zone.drag-over { border-color: var(--primary); background: rgba(99,102,241,0.05); }
+        .upload-icon { width: 48px; height: 48px; margin-bottom: 1rem; fill: var(--text-muted); transition: var(--transition); }
+        .upload-zone:hover .upload-icon { fill: var(--primary); transform: translateY(-5px); }
+        .upload-text { color: var(--text-main); font-weight: 500; margin-bottom: 0.25rem; }
+        .upload-subtext { color: var(--text-muted); font-size: 0.85rem; }
+        #fileInput { display: none; }
+
+        .preview-container {
+            display: none; margin-top: 1.5rem; border-radius: 12px; overflow: hidden;
+            position: relative; border: 1px solid var(--border); animation: fadeIn 0.5s ease;
+        }
+        .preview-container img { width: 100%; height: auto; max-height: 300px; object-fit: cover; display: block; }
+        .remove-btn {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border: none; color: white;
+            width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 14px; transition: var(--transition);
+        }
+        .remove-btn:hover { background: #ef4444; }
+
+        .btn-generate {
+            width: 100%; margin-top: 1.5rem; padding: 1rem; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+            color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(99,102,241,0.5); }
+        .btn-generate:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        .output-container { margin-top: 2rem; opacity: 0; transform: translateY(10px); transition: var(--transition); }
+        .output-container.visible { opacity: 1; transform: translateY(0); }
+        .output-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; font-size: 0.9rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+        .output-box { background: #000; border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; font-family: 'Courier New', Courier, monospace; color: #e2e8f0; line-height: 1.6; font-size: 0.9rem; position: relative; min-height: 100px; }
+        .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: var(--transition); }
+        .copy-btn:hover { border-color: var(--text-main); color: var(--text-main); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .loading-dots span { animation: pulse 1.4s infinite; animation-fill-mode: both; }
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="glass-card">
+    <div class="header">
+        <h1>Vision Prompt AI</h1>
+        <p class="subtitle">Upload an image to extract a pro-level Midjourney prompt.</p>
+    </div>
+
+    <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*">
+        <svg class="upload-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+        </svg>
+        <div class="upload-text">Click to upload or drag & drop</div>
+        <div class="upload-subtext">SVG, PNG, JPG or GIF (max 800x400px)</div>
+    </div>
+
+    <div class="preview-container" id="previewContainer">
+        <button class="remove-btn" id="removeBtn" title="Remove image">&times;</button>
+        <img id="imagePreview" src="" alt="Preview">
+    </div>
+
+    <button id="generateBtn" class="btn-generate" disabled>
+        <span id="btnText">✨ Generate Prompt</span>
+    </button>
+
+    <div class="output-container" id="outputContainer">
+        <div class="output-label">
+            <span>AI Result</span>
+            <button class="copy-btn" id="copyBtn">Copy Prompt</button>
+        </div>
+        <div class="output-box" id="resultText"></div>
+    </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const previewContainer = document.getElementById('previewContainer');
+const imagePreview = document.getElementById('imagePreview');
+const removeBtn = document.getElementById('removeBtn');
+const generateBtn = document.getElementById('generateBtn');
+const outputContainer = document.getElementById('outputContainer');
+const resultText = document.getElementById('resultText');
+const btnText = document.getElementById('btnText');
+const copyBtn = document.getElementById('copyBtn');
+
+let currentFile = null;
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => { if(e.target.files.length) handleFile(e.target.files[0]); });
+
+function handleFile(file){
+    if(!file.type.startsWith('image/')) { alert('Please upload an image file.'); return; }
+    currentFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+        imagePreview.src = e.target.result;
+        dropZone.classList.add('hidden');
+        previewContainer.style.display = 'block';
+        generateBtn.disabled = false;
+        outputContainer.classList.remove('visible');
+    };
+    reader.readAsDataURL(file);
+}
+
+removeBtn.addEventListener('click', () => {
+    currentFile = null; fileInput.value = '';
+    previewContainer.style.display = 'none';
+    dropZone.classList.remove('hidden');
+    generateBtn.disabled = true;
+    outputContainer.classList.remove('visible');
+});
+
+generateBtn.addEventListener('click', async () => {
+    if(!currentFile) return;
+    generateBtn.disabled = true;
+    btnText.innerHTML = '<span class="loading-dots">Analyzing<span>.</span><span>.</span><span>.</span></span>';
+    outputContainer.classList.remove('visible');
+
+    try{
+        const formData = new FormData();
+        formData.append('image', currentFile);
+
+        const response = await fetch('/generate_prompt', { method: 'POST', body: formData });
+        const data = await response.json();
+
+        if(data.prompt){
+            resultText.innerText = "";
+            outputContainer.classList.add('visible');
+            typeWriter(data.prompt);
+        } else alert("Failed to generate prompt. Try again.");
+    }catch(err){
+        console.error(err); alert("Error generating prompt.");
+    }finally{
+        generateBtn.disabled = false;
+        btnText.innerText = "✨ Generate Again";
+    }
+});
+
+function typeWriter(text){
+    let i = 0;
+    resultText.innerText = "";
+    function type(){ if(i < text.length){ resultText.innerHTML += text.charAt(i); i++; setTimeout(type, 15); } }
+    type();
+}
+
+copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(resultText.innerText).then(()=>{
+        const originalText = copyBtn.innerText;
+        copyBtn.innerText = "Copied!";
+        setTimeout(()=>{copyBtn.innerText = originalText;}, 2000);
+    });
+});
+</script>
+</body>
+</html>
